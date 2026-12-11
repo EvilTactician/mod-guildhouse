@@ -17,6 +17,7 @@
 #include "WorldSession.h"
 #include "DatabaseEnv.h"
 #include "guildhouse.h"
+#include "Trainer.h"
 #include <array>
 #include <unordered_map>
 #include <vector>
@@ -844,6 +845,87 @@ public:
     }
 };
 
+// The guild house's profession trainers are the Dalaran Grand Master trainers, which players
+// normally only reach in Wrath. With mod-individual-progression, profession ranks above the
+// player's stage are unavailable: Master from the TBC stage, Grand Master from Wrath.
+namespace
+{
+    constexpr uint32 PROGRESSION_QUEST_BASE = 66000; // mod-individual-progression: 66000 + stage
+    constexpr uint32 PROGRESSION_STAGE_TBC = 8;
+    constexpr uint32 PROGRESSION_STAGE_WOTLK = 13;
+    constexpr uint32 PROGRESSION_STAGE_LAST = 18;
+
+    constexpr std::array<uint32, 14> GuildHouseProfessionTrainers =
+    {
+        28703, 28694, 28697, 28699, 28700, 28696, 28698, 28704, 28693, 28701, 28702, 28706, 28742, 28705
+    };
+
+    // Trainer id -> creature entry, for the guild house's profession trainers
+    std::unordered_map<uint32, uint32> _guildHouseTrainers;
+
+    void LoadGuildHouseTrainers()
+    {
+        _guildHouseTrainers.clear();
+
+        std::string entries;
+        for (uint32 entry : GuildHouseProfessionTrainers)
+            entries += (entries.empty() ? "" : ",") + std::to_string(entry);
+
+        QueryResult result = WorldDatabase.Query("SELECT `CreatureId`, `TrainerId` FROM `creature_default_trainer` WHERE `CreatureId` IN ({})", entries);
+        if (!result)
+            return;
+
+        do
+        {
+            Field* fields = result->Fetch();
+            _guildHouseTrainers[fields[1].Get<uint32>()] = fields[0].Get<uint32>();
+        } while (result->NextRow());
+    }
+
+    bool HasProgressionStage(Player const* player, uint32 stage)
+    {
+        // Without mod-individual-progression nothing is gated
+        if (!sObjectMgr->GetQuestTemplate(PROGRESSION_QUEST_BASE + stage))
+            return true;
+
+        for (uint32 questId = PROGRESSION_QUEST_BASE + stage; questId <= PROGRESSION_QUEST_BASE + PROGRESSION_STAGE_LAST; ++questId)
+            if (player->GetQuestStatus(questId) == QUEST_STATUS_REWARDED)
+                return true;
+
+        return false;
+    }
+}
+
+class GuildHouseTrainers : public PlayerScript
+{
+public:
+    GuildHouseTrainers() : PlayerScript("GuildHouseTrainers") {}
+
+    void OnPlayerGetTrainerSpellState(Player const* player, uint32 trainerId, uint32 spellId, Trainer::SpellState& state) override
+    {
+        if (state == Trainer::SpellState::Unavailable)
+            return;
+
+        auto itr = _guildHouseTrainers.find(trainerId);
+        if (itr == _guildHouseTrainers.end())
+            return;
+
+        Trainer::Trainer const* trainer = sObjectMgr->GetTrainer(itr->second);
+        Trainer::Spell const* trainerSpell = trainer ? trainer->GetSpell(spellId) : nullptr;
+        if (!trainerSpell)
+            return;
+
+        // A rank is bought with the previous rank as required ability, at skill 275 (Master) or
+        // 350 (Grand Master). Recipes at those skill levels have no required ability.
+        if (!trainerSpell->ReqAbility[0])
+            return;
+
+        if ((trainerSpell->ReqSkillRank == 350 && !HasProgressionStage(player, PROGRESSION_STAGE_WOTLK)) ||
+            (trainerSpell->ReqSkillRank == 275 && !HasProgressionStage(player, PROGRESSION_STAGE_TBC)))
+            state = Trainer::SpellState::Unavailable;
+    }
+};
+
 class GuildHouseWorld : public WorldScript
 {
 public:
@@ -852,6 +934,7 @@ public:
     void OnStartup() override
     {
         LoadGuildHouseLocales();
+        LoadGuildHouseTrainers();
     }
 };
 
@@ -863,5 +946,6 @@ void AddGuildHouseScripts()
     new GuildHouseCommand();
     new GuildHouseGlobal();
     new GuildHouseCreatures();
+    new GuildHouseTrainers();
     new GuildHouseWorld();
 }

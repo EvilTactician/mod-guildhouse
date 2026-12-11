@@ -1,9 +1,9 @@
-# mod-guildhouse 1.0.8
+# mod-guildhouse 1.0.9
 
 <div align="center">
 
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.8-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.9-green)](https://github.com/EvilTactician/mod-guildhouse)
 
 </div>
 
@@ -29,7 +29,8 @@
 - **The Butler only sells inside the guild house,** where purchases are placed.
 - **Grand Master profession trainers.** The Butler sells the Dalaran trainers, who teach up to
   Grand Master; the old ones stopped at Expert, Artisan or Master (upstream issue #42). With
-  mod-individual-progression, its `ProfessionTierCap` still limits the ranks they offer.
+  mod-individual-progression they only teach Master from the TBC stage and Grand Master from
+  the Wrath stage, as players would normally reach those trainers.
 - **Food & Drink and Ammo vendors for every level.** The old ones only sold for levels 45-65 and
   55-80. The Ammo vendor still repairs.
 - **Every NPC in a guild house is friendly to everyone,** instead of showing yellow or being
