@@ -1,9 +1,9 @@
-# mod-guildhouse 1.0.2
+# mod-guildhouse 1.0.3
 
 <div align="center">
 
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.2-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.3-green)](https://github.com/EvilTactician/mod-guildhouse)
 
 </div>
 
@@ -27,6 +27,8 @@
   dropping you into the normal world phase.
 - **The Seller and Butler models** can be set with `GuildHouseSellerModel` and
   `GuildHouseButlerModel` in the config.
+- **A reworked guild house layout:** new positions for most trainers, vendors and portals.
+  Alliance items use the same spots as their Horde counterparts.
 - **Small fixes:** the faction auctioneer now charges its own price, and purchases check that you
   have enough gold.
 
