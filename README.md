@@ -1,8 +1,31 @@
-# ![logo](https://raw.githubusercontent.com/azerothcore/azerothcore.github.io/master/images/logo-github.png) AzerothCore
+# mod-guildhouse 1.0.0
 
-- Latest build status with azerothcore:
+<div align="center">
 
-[![Build Status](https://github.com/azerothcore/mod-guildhouse/actions/workflows/core-build.yml/badge.svg)](https://github.com/azerothcore/mod-guildhouse)
+![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
+[![Version](https://img.shields.io/badge/Version-1.0.0-green)](https://github.com/EvilTactician/mod-guildhouse)
+
+</div>
+
+> **This is a personalised fork** of [AzerothCore's mod-guildhouse](https://github.com/azerothcore/mod-guildhouse),
+> made to work with [mod-individual-progression](https://github.com/Grimfeather/mod-individual-progression)
+> and as the base for a guild garden. **If you don't need these changes, use the
+> [upstream version](https://github.com/azerothcore/mod-guildhouse).**
+
+## What this fork changes
+
+- **The Butler hides what you've already bought,** so its menus only list what's left to buy.
+- **The Shattrath and Dalaran portals** only show once the buyer has reached the matching
+  progression stage in mod-individual-progression (Outland and Northrend). Without that module,
+  both portals show as before.
+- **Selling the house or disbanding the guild removes every spawn,** even when nobody is on GM
+  Island at the time. Before, spawns on an unloaded part of the island stayed in the database.
+- **Turning GM mode off inside the guild house** keeps you in your guild's phase instead of
+  dropping you into the normal world phase.
+- **The Seller and Butler models** can be set with `GuildHouseSellerModel` and
+  `GuildHouseButlerModel` in the config.
+- **Small fixes:** the faction auctioneer now charges its own price, and purchases check that you
+  have enough gold.
 
 # Guild House Module
 
@@ -53,5 +76,6 @@ If you need to change the module configuration, go to your server configuration 
 - [rbedfordpro](https://github.com/rbedfordpro) & [WiZZy](https://github.com/wizzymore)
 - [Nelnamara - Porkserver](https://github.com/Porkserver) & [SoulSeekkor](https://github.com/SoulSeekkor) 2022 rework, crash fixes and new additions
 - [Bogir](https://github.com/Bogir) For being amazing and forever helpful
+- [EvilTactician](https://github.com/EvilTactician): this fork
 
 AzerothCore: [repository](https://github.com/azerothcore) - [website](http://azerothcore.org/) - [discord chat community](https://discord.gg/64FH6Y8)

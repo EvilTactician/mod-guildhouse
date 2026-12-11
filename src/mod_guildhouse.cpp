@@ -72,12 +72,75 @@ class GuildData : public DataMap::Base
 public:
     GuildData() {}
     GuildData(uint32 phase, float posX, float posY, float posZ, float ori) : phase(phase), posX(posX), posY(posY), posZ(posZ), ori(ori) {}
-    uint32 phase;
-    float posX;
-    float posY;
-    float posZ;
-    float ori;
+    uint32 phase = 0;
+    float posX = 0.0f;
+    float posY = 0.0f;
+    float posZ = 0.0f;
+    float ori = 0.0f;
 };
+
+// Removes every creature and gameobject spawned in a guild house phase.
+// Spawns on a part of GM Island that isn't loaded (nobody nearby, e.g. when the house is sold
+// from the seller in a city) are removed from the spawn data and the database directly.
+static void DeleteGuildHouseSpawns(uint32 guildPhase)
+{
+    Map* map = sMapMgr->FindMap(1, 0);
+
+    // Remove creatures from the deleted guild house map
+    if (QueryResult CreatureResult = WorldDatabase.Query("SELECT `guid` FROM `creature` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase))
+    {
+        do
+        {
+            Field* fields = CreatureResult->Fetch();
+            uint32 lowguid = fields[0].Get<uint32>();
+            if (CreatureData const* cr_data = sObjectMgr->GetCreatureData(lowguid))
+            {
+                Creature* creature = map ? map->GetCreature(ObjectGuid::Create<HighGuid::Unit>(cr_data->id, lowguid)) : nullptr;
+                if (creature)
+                {
+                    creature->CombatStop();
+                    creature->DeleteFromDB();
+                    creature->AddObjectToRemoveList();
+                }
+                else
+                {
+                    sObjectMgr->RemoveCreatureFromGrid(lowguid, cr_data);
+                    sObjectMgr->DeleteCreatureData(lowguid);
+                }
+            }
+        } while (CreatureResult->NextRow());
+    }
+
+    // Remove gameobjects from the deleted guild house map
+    if (QueryResult GameobjResult = WorldDatabase.Query("SELECT `guid` FROM `gameobject` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase))
+    {
+        do
+        {
+            Field* fields = GameobjResult->Fetch();
+            uint32 lowguid = fields[0].Get<uint32>();
+            if (GameObjectData const* go_data = sObjectMgr->GetGameObjectData(lowguid))
+            {
+                GameObject* gobject = map ? map->GetGameObject(ObjectGuid::Create<HighGuid::GameObject>(go_data->id, lowguid)) : nullptr;
+                if (gobject)
+                {
+                    gobject->SetRespawnTime(0);
+                    gobject->Delete();
+                    gobject->DeleteFromDB();
+                    gobject->CleanupsBeforeDelete();
+                }
+                else
+                {
+                    sObjectMgr->RemoveGameobjectFromGrid(lowguid, go_data);
+                    sObjectMgr->DeleteGOData(lowguid);
+                }
+            }
+        } while (GameobjResult->NextRow());
+    }
+
+    // Catch any rows that weren't loaded at all
+    WorldDatabase.Execute("DELETE FROM `creature` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase);
+    WorldDatabase.Execute("DELETE FROM `gameobject` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase);
+}
 
 class GuildHelper : public GuildScript
 {
@@ -110,56 +173,7 @@ public:
 
     bool RemoveGuildHouse(Guild* guild)
     {
-        uint32 guildPhase = GetGuildPhase(guild);
-        QueryResult CreatureResult;
-        QueryResult GameobjResult;
-
-        // Lets find all of the gameobjects to be removed
-        GameobjResult = WorldDatabase.Query("SELECT `guid` FROM `gameobject` WHERE `map`=1 AND `phaseMask`={}", guildPhase);
-        // Lets find all of the creatures to be removed
-        CreatureResult = WorldDatabase.Query("SELECT `guid` FROM `creature` WHERE `map`=1 AND `phaseMask`={}", guildPhase);
-
-        Map* map = sMapMgr->FindMap(1, 0);
-        // Remove creatures from the deleted guild house map
-        if (CreatureResult)
-        {
-            do
-            {
-                Field* fields = CreatureResult->Fetch();
-                uint32 lowguid = fields[0].Get<int32>();
-                if (CreatureData const* cr_data = sObjectMgr->GetCreatureData(lowguid))
-                {
-                    if (Creature* creature = map->GetCreature(ObjectGuid::Create<HighGuid::Unit>(cr_data->id, lowguid)))
-                    {
-                        creature->CombatStop();
-                        creature->DeleteFromDB();
-                        creature->AddObjectToRemoveList();
-                    }
-                }
-            } while (CreatureResult->NextRow());
-        }
-
-        // Remove gameobjects from the deleted guild house map
-        if (GameobjResult)
-        {
-            do
-            {
-                Field *fields = GameobjResult->Fetch();
-                uint32 lowguid = fields[0].Get<int32>();
-                if (GameObjectData const* go_data = sObjectMgr->GetGameObjectData(lowguid))
-                {
-                    if (GameObject* gobject = map->GetGameObject(ObjectGuid::Create<HighGuid::GameObject>(go_data->id, lowguid)))
-                    {
-                        gobject->SetRespawnTime(0);
-                        gobject->Delete();
-                        gobject->DeleteFromDB();
-                        gobject->CleanupsBeforeDelete();
-                        // delete gobject;
-                    }
-                }
-
-            } while (GameobjResult->NextRow());
-        }
+        DeleteGuildHouseSpawns(GetGuildPhase(guild));
 
         // Delete actual guild_house data from characters database
         CharacterDatabase.Query("DELETE FROM `guild_house` WHERE `guild`={}", guild->GetId());
@@ -176,7 +190,14 @@ public:
 
     struct GuildHouseSellerAI : public ScriptedAI
     {
-        GuildHouseSellerAI(Creature* creature) : ScriptedAI(creature) {}
+        GuildHouseSellerAI(Creature* creature) : ScriptedAI(creature)
+        {
+            if (uint32 model = sConfigMgr->GetOption<uint32>("GuildHouseSellerModel", 0))
+            {
+                me->SetDisplayId(model);
+                me->SetNativeDisplayId(model);
+            }
+        }
 
         void UpdateAI(uint32 /*diff*/) override
         {
@@ -319,56 +340,7 @@ public:
 
     bool RemoveGuildHouse(Player* player)
     {
-
-        uint32 guildPhase = GetGuildPhase(player);
-        QueryResult CreatureResult;
-        QueryResult GameobjResult;
-        Map *map = sMapMgr->FindMap(1, 0);
-        // Lets find all of the gameobjects to be removed
-        GameobjResult = WorldDatabase.Query("SELECT `guid` FROM `gameobject` WHERE `map` = 1 AND `phaseMask` = '{}'", guildPhase);
-        // Lets find all of the creatures to be removed
-        CreatureResult = WorldDatabase.Query("SELECT `guid` FROM `creature` WHERE `map` = 1 AND `phaseMask` = '{}'", guildPhase);
-
-        // Remove creatures from the deleted guild house map
-        if (CreatureResult)
-        {
-            do
-            {
-                Field* fields = CreatureResult->Fetch();
-                uint32 lowguid = fields[0].Get<uint32>();
-                if (CreatureData const* cr_data = sObjectMgr->GetCreatureData(lowguid))
-                {
-                    if (Creature* creature = map->GetCreature(ObjectGuid::Create<HighGuid::Unit>(cr_data->id, lowguid)))
-                    {
-                        creature->CombatStop();
-                        creature->DeleteFromDB();
-                        creature->AddObjectToRemoveList();
-                    }
-                }
-            } while (CreatureResult->NextRow());
-        }
-
-        // Remove gameobjects from the deleted guild house map
-        if (GameobjResult)
-        {
-            do
-            {
-                Field* fields = GameobjResult->Fetch();
-                uint32 lowguid = fields[0].Get<uint32>();
-                if (GameObjectData const* go_data = sObjectMgr->GetGameObjectData(lowguid))
-                {
-                    if (GameObject* gobject = map->GetGameObject(ObjectGuid::Create<HighGuid::GameObject>(go_data->id, lowguid)))
-                    {
-                        gobject->SetRespawnTime(0);
-                        gobject->Delete();
-                        gobject->DeleteFromDB();
-                        gobject->CleanupsBeforeDelete();
-                        // delete gobject;
-                    }
-                }
-
-            } while (GameobjResult->NextRow());
-        }
+        DeleteGuildHouseSpawns(GetGuildPhase(player));
 
         // Delete actual guild_house data from characters database
         CharacterDatabase.Query("DELETE FROM `guild_house` WHERE `guild`={}", player->GetGuildId());
@@ -806,6 +778,23 @@ public:
             useCombinedPhases = false;
         else
             useCombinedPhases = true;
+
+        // Turning GM mode off resets the player to the normal phase. Inside the guild house,
+        // put them back in their guild's phase instead. The zone is looked up from the player's
+        // position, so a player who has just left GM Island is never pulled back into it.
+        if (newPhaseMask != PHASEMASK_NORMAL || worldObject->GetMapId() != 1)
+            return;
+
+        Player* player = const_cast<Player*>(worldObject->ToPlayer());
+        if (!player || !player->GetGuildId() || !player->IsInWorld())
+            return;
+
+        if (player->GetMap()->GetZoneId(PHASEMASK_NORMAL, player->GetPositionX(), player->GetPositionY(), player->GetPositionZ()) != 876)
+            return;
+
+        if (GuildData* guildData = player->CustomData.Get<GuildData>("phase"))
+            if (guildData->phase)
+                newPhaseMask = guildData->phase;
     }
 };
 

@@ -101,3 +101,17 @@ GuildHouseBuyRank = 4
 # GR_INITIATE     = 4
 #
 GuildHouseSellRank = 0
+
+# GuildHouseSellerModel
+#
+# Display ID for the Guild House Seller. Test one in-game with .morph <id>.
+# default = 0 (keep the module's own model)
+#
+GuildHouseSellerModel = 0
+
+# GuildHouseButlerModel
+#
+# Display ID for the Guild House Butler. Test one in-game with .morph <id>.
+# default = 0 (keep the module's own model)
+#
+GuildHouseButlerModel = 0
