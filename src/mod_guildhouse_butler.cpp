@@ -14,6 +14,7 @@
 #include "Transport.h"
 #include "CreatureAI.h"
 #include "guildhouse.h"
+#include <initializer_list>
 
 int cost, GuildHouseInnKeeper, GuildHouseBank, GuildHouseMailBox, GuildHouseAuctioneer, GuildHouseTrainer, GuildHouseVendor, GuildHouseObject, GuildHousePortal, GuildHouseSpirit, GuildHouseProf, GuildHouseBuyRank;
 uint32 GuildHouseButlerModel;
@@ -64,6 +65,68 @@ public:
         return player->FindNearestGameObject(entry, VISIBLE_RANGE) != nullptr;
     }
 
+    bool AnyCreatureLeft(Player* player, std::initializer_list<uint32> entries)
+    {
+        for (uint32 entry : entries)
+            if (!HasCreature(player, entry))
+                return true;
+
+        return false;
+    }
+
+    bool AnyObjectLeft(Player* player, std::initializer_list<uint32> entries)
+    {
+        for (uint32 entry : entries)
+            if (!HasObject(player, entry))
+                return true;
+
+        return false;
+    }
+
+    // Submenus are only listed while they still have something to buy.
+    bool HasClassTrainersLeft(Player* player)
+    {
+        return AnyCreatureLeft(player, { 29195, 26324, 26325, 26326, 26327, 26328, 26329, 26330, 26331, 26332 });
+    }
+
+    bool HasVendorsLeft(Player* player)
+    {
+        return AnyCreatureLeft(player, { 28692, 28776, 19572, 29636, 29493, 2622 });
+    }
+
+    bool HasObjectsOrPortalsLeft(Player* player)
+    {
+        if (AnyObjectLeft(player, { 1685, 4087, 187293, 191028 }))
+            return true;
+
+        if (player->GetTeamId() == TEAM_ALLIANCE)
+        {
+            if (AnyObjectLeft(player, { GetGameObjectEntry(3), GetGameObjectEntry(1), GetGameObjectEntry(2) }))
+                return true;
+        }
+        else if (AnyObjectLeft(player, { GetGameObjectEntry(7), GetGameObjectEntry(6), GetGameObjectEntry(5) }))
+            return true;
+
+        return (!HasObject(player, GetGameObjectEntry(8)) && HasProgression(player, PROGRESSION_STAGE_TBC)) ||
+               (!HasObject(player, GetGameObjectEntry(9)) && HasProgression(player, PROGRESSION_STAGE_WOTLK));
+    }
+
+    bool HasPrimaryProfessionsLeft(Player* player)
+    {
+        if (AnyCreatureLeft(player, { 19052, 2836, 8736, 2627, 19187, 19180, 8128, 908 }))
+            return true;
+
+        if (player->GetTeamId() == TEAM_ALLIANCE)
+            return AnyCreatureLeft(player, { 18773, 18774, 30721 });
+
+        return AnyCreatureLeft(player, { 18753, 18751, 30722 });
+    }
+
+    bool HasSecondaryProfessionsLeft(Player* player)
+    {
+        return AnyCreatureLeft(player, { 19184, 2834, 19185 });
+    }
+
     // Without mod-individual-progression every portal is offered.
     bool HasProgression(Player* player, uint32 stage)
     {
@@ -104,19 +167,33 @@ public:
             AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_MAILBOX, player), GOSSIP_SENDER_MAIN, 184137, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_MAILBOX, player), GuildHouseMailBox, false);
         if (!HasCreature(player, 28690))
             AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_STABLE_MASTER, player), GOSSIP_SENDER_MAIN, 28690, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_STABLE_MASTER, player), GuildHouseVendor, false);
-        AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_CLASS_TRAINER, player), GOSSIP_SENDER_MAIN, 2);
-        AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_VENDOR_MENU, player), GOSSIP_SENDER_MAIN, 3);
-        AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_PORTAL_MENU, player), GOSSIP_SENDER_MAIN, 4);
+        if (HasClassTrainersLeft(player))
+            AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_CLASS_TRAINER, player), GOSSIP_SENDER_MAIN, 2);
+        if (HasVendorsLeft(player))
+            AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_VENDOR_MENU, player), GOSSIP_SENDER_MAIN, 3);
+        if (HasObjectsOrPortalsLeft(player))
+            AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_PORTAL_MENU, player), GOSSIP_SENDER_MAIN, 4);
         if (!HasCreature(player, 30605))
             AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_BANK, player), GOSSIP_SENDER_MAIN, 30605, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_BANK, player), GuildHouseBank, false);
         if (!HasCreature(player, player->GetTeamId() == TEAM_ALLIANCE ? 8719 : 9856))
             AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_AUCTIONEER, player), GOSSIP_SENDER_MAIN, 6, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_AUCTIONEER, player), GuildHouseAuctioneer, false);
         if (!HasCreature(player, 9858))
             AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_NEUTRAL_AUCTIONEER, player), GOSSIP_SENDER_MAIN, 9858, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_NEUTRAL_AUCTIONEER, player), GuildHouseAuctioneer, false);
-        AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_PRIMARY_PROF, player), GOSSIP_SENDER_MAIN, 7);
-        AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_SECONDARY_PROF, player), GOSSIP_SENDER_MAIN, 8);
+        if (HasPrimaryProfessionsLeft(player))
+            AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_PRIMARY_PROF, player), GOSSIP_SENDER_MAIN, 7);
+        if (HasSecondaryProfessionsLeft(player))
+            AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_SECONDARY_PROF, player), GOSSIP_SENDER_MAIN, 8);
         if (!HasCreature(player, 6491))
             AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_SPIRIT_HEALER, player), GOSSIP_SENDER_MAIN, 6491, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_SPIRIT_HEALER, player), GuildHouseSpirit, false);
+
+        // Everything is bought: say so instead of opening an empty menu
+        if (player->PlayerTalkClass->GetGossipMenu().Empty())
+        {
+            creature->Whisper(GetGuildHouseLocaleText(GUILDHOUSE_TEXT_EVERYTHING_PURCHASED, player), LANG_UNIVERSAL, player);
+            CloseGossipMenuFor(player);
+            return true;
+        }
+
         SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
         return true;
     }

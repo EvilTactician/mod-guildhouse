@@ -1,9 +1,9 @@
-# mod-guildhouse 1.0.3
+# mod-guildhouse 1.0.4
 
 <div align="center">
 
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.3-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.4-green)](https://github.com/EvilTactician/mod-guildhouse)
 
 </div>
 
@@ -15,6 +15,7 @@
 ## What this fork changes
 
 - **The Butler hides what you've already bought,** so its menus only list what's left to buy.
+  Submenus with nothing left are hidden too, and once everything is bought he tells you so.
 - **The Shattrath and Dalaran portals** only show once the buyer has reached the matching
   progression stage in mod-individual-progression (Outland and Northrend). Without that module,
   both portals show as before.
