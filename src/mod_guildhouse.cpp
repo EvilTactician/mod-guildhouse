@@ -835,6 +835,10 @@ public:
 
         creature->SetFaction(35);
 
+        // NPCs with their own AI (SmartAI, scripts) put their template faction back when they
+        // first update, so set it again once that has happened.
+        creature->m_Events.AddEventAtOffset([creature]() { creature->SetFaction(35); }, Milliseconds(1));
+
         if (creature->GetEntry() == 5134) // Ammo & Repair vendor
             creature->SetNpcFlag(UNIT_NPC_FLAG_REPAIR);
     }

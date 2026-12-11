@@ -91,7 +91,7 @@ public:
 
     bool HasVendorsLeft(Player* player)
     {
-        return AnyCreatureLeft(player, { 28692, 28776, 32631, 29636, 5134, 2622 });
+        return AnyCreatureLeft(player, { 28692, 28776, 4981, 29636, 5134, 2622 });
     }
 
     bool HasObjectsOrPortalsLeft(Player* player)
@@ -235,8 +235,8 @@ public:
                 AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_TRADE_SUPPLIES, player), GOSSIP_SENDER_MAIN, 28692, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_TRADE_SUPPLIES, player), GuildHouseVendor, false);
             if (!HasCreature(player, 28776))
                 AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_TABARD, player), GOSSIP_SENDER_MAIN, 28776, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_TABARD, player), GuildHouseVendor, false);
-            if (!HasCreature(player, 32631))
-                AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_FOOD_DRINK, player), GOSSIP_SENDER_MAIN, 32631, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_FOOD_DRINK, player), GuildHouseVendor, false);
+            if (!HasCreature(player, 4981))
+                AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_FOOD_DRINK, player), GOSSIP_SENDER_MAIN, 4981, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_FOOD_DRINK, player), GuildHouseVendor, false);
             if (!HasCreature(player, 29636))
                 AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_REAGENT, player), GOSSIP_SENDER_MAIN, 29636, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_REAGENT, player), GuildHouseVendor, false);
             if (!HasCreature(player, 5134))
@@ -385,7 +385,7 @@ public:
             break;
         case 28692: // Trade Supplies
         case 28776: // Tabard Vendor
-        case 32631:  // Food & Drink Vendor
+        case 4981:  // Food & Drink Vendor
         case 29636: // Reagent Vendor
         case 5134: // Ammo & Repair Vendor
         case 28690: // Stable Master
