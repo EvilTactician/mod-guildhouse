@@ -817,6 +817,29 @@ public:
     }
 };
 
+// NPCs in a guild house are borrowed from all over the world, so many belong to factions players
+// are only neutral with (yellow names) or that one side can't use. Inside a guild house they are
+// friendly to everyone. The Ammo vendor also repairs, as the Butler's menu promises.
+class GuildHouseCreatures : public AllCreatureScript
+{
+public:
+    GuildHouseCreatures() : AllCreatureScript("GuildHouseCreatures") {}
+
+    void OnCreatureAddWorld(Creature* creature) override
+    {
+        if (creature->GetMapId() != 1 || creature->GetPhaseMask() == PHASEMASK_NORMAL || creature->IsPet() || creature->IsSummon())
+            return;
+
+        if (creature->GetMap()->GetZoneId(PHASEMASK_NORMAL, creature->GetPositionX(), creature->GetPositionY(), creature->GetPositionZ()) != 876)
+            return;
+
+        creature->SetFaction(35);
+
+        if (creature->GetEntry() == 5134) // Ammo & Repair vendor
+            creature->SetNpcFlag(UNIT_NPC_FLAG_REPAIR);
+    }
+};
+
 class GuildHouseWorld : public WorldScript
 {
 public:
@@ -835,5 +858,6 @@ void AddGuildHouseScripts()
     new GuildHousePlayerScript();
     new GuildHouseCommand();
     new GuildHouseGlobal();
+    new GuildHouseCreatures();
     new GuildHouseWorld();
 }

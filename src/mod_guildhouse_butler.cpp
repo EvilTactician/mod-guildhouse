@@ -91,7 +91,7 @@ public:
 
     bool HasVendorsLeft(Player* player)
     {
-        return AnyCreatureLeft(player, { 28692, 28776, 19572, 29636, 29493, 2622 });
+        return AnyCreatureLeft(player, { 28692, 28776, 32631, 29636, 5134, 2622 });
     }
 
     bool HasObjectsOrPortalsLeft(Player* player)
@@ -113,18 +113,12 @@ public:
 
     bool HasPrimaryProfessionsLeft(Player* player)
     {
-        if (AnyCreatureLeft(player, { 19052, 2836, 8736, 2627, 19187, 19180, 8128, 908 }))
-            return true;
-
-        if (player->GetTeamId() == TEAM_ALLIANCE)
-            return AnyCreatureLeft(player, { 18773, 18774, 30721 });
-
-        return AnyCreatureLeft(player, { 18753, 18751, 30722 });
+        return AnyCreatureLeft(player, { 28703, 28694, 28697, 28699, 28700, 28696, 28698, 28704, 28693, 28701, 28702 });
     }
 
     bool HasSecondaryProfessionsLeft(Player* player)
     {
-        return AnyCreatureLeft(player, { 19184, 2834, 19185 });
+        return AnyCreatureLeft(player, { 28706, 28742, 28705 });
     }
 
     // Without mod-individual-progression every portal is offered.
@@ -241,12 +235,12 @@ public:
                 AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_TRADE_SUPPLIES, player), GOSSIP_SENDER_MAIN, 28692, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_TRADE_SUPPLIES, player), GuildHouseVendor, false);
             if (!HasCreature(player, 28776))
                 AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_TABARD, player), GOSSIP_SENDER_MAIN, 28776, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_TABARD, player), GuildHouseVendor, false);
-            if (!HasCreature(player, 19572))
-                AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_FOOD_DRINK, player), GOSSIP_SENDER_MAIN, 19572, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_FOOD_DRINK, player), GuildHouseVendor, false);
+            if (!HasCreature(player, 32631))
+                AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_FOOD_DRINK, player), GOSSIP_SENDER_MAIN, 32631, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_FOOD_DRINK, player), GuildHouseVendor, false);
             if (!HasCreature(player, 29636))
                 AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_REAGENT, player), GOSSIP_SENDER_MAIN, 29636, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_REAGENT, player), GuildHouseVendor, false);
-            if (!HasCreature(player, 29493))
-                AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_AMMO_REPAIR, player), GOSSIP_SENDER_MAIN, 29493, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_AMMO_REPAIR, player), GuildHouseVendor, false);
+            if (!HasCreature(player, 5134))
+                AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_AMMO_REPAIR, player), GOSSIP_SENDER_MAIN, 5134, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_AMMO_REPAIR, player), GuildHouseVendor, false);
             if (!HasCreature(player, 2622))
                 AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_VENDOR_POISONS, player), GOSSIP_SENDER_MAIN, 2622, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_POISONS, player), GuildHouseVendor, false);
             AddGossipItemFor(player, GOSSIP_ICON_CHAT, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_GO_BACK, player), GOSSIP_SENDER_MAIN, 9);
@@ -307,55 +301,42 @@ public:
             break;
         case 7: // Spawn Profession Trainers
             ClearGossipMenuFor(player);
-            if (!HasCreature(player, 19052))
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_ALCH, player), GOSSIP_SENDER_MAIN, 19052, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_ALCH, player), GuildHouseProf, false);
-            if (!HasCreature(player, 2836))
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_BLACKSMITH, player), GOSSIP_SENDER_MAIN, 2836, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_BLACKSMITH, player), GuildHouseProf, false);
-            if (!HasCreature(player, 8736))
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_ENGINEERING, player), GOSSIP_SENDER_MAIN, 8736, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_ENGINEERING, player), GuildHouseProf, false);
-            if (!HasCreature(player, 2627))
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_TAILORING, player), GOSSIP_SENDER_MAIN, 2627, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_TAILORING, player), GuildHouseProf, false);
-            if (!HasCreature(player, 19187))
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_LEATHERWORKING, player), GOSSIP_SENDER_MAIN, 19187, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_LEATHERWORKING, player), GuildHouseProf, false);
-            if (!HasCreature(player, 19180))
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_SKINNING, player), GOSSIP_SENDER_MAIN, 19180, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_SKINNING, player), GuildHouseProf, false);
-            if (!HasCreature(player, 8128))
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_MINING, player), GOSSIP_SENDER_MAIN, 8128, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_MINING, player), GuildHouseProf, false);
-            if (!HasCreature(player, 908))
-                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_HERBALISM, player), GOSSIP_SENDER_MAIN, 908, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_HERBALISM, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28703))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_ALCH, player), GOSSIP_SENDER_MAIN, 28703, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_ALCH, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28694))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_BLACKSMITH, player), GOSSIP_SENDER_MAIN, 28694, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_BLACKSMITH, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28697))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_ENGINEERING, player), GOSSIP_SENDER_MAIN, 28697, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_ENGINEERING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28699))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_TAILORING, player), GOSSIP_SENDER_MAIN, 28699, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_TAILORING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28700))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_LEATHERWORKING, player), GOSSIP_SENDER_MAIN, 28700, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_LEATHERWORKING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28696))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_SKINNING, player), GOSSIP_SENDER_MAIN, 28696, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_SKINNING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28698))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_MINING, player), GOSSIP_SENDER_MAIN, 28698, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_MINING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28704))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_HERBALISM, player), GOSSIP_SENDER_MAIN, 28704, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_HERBALISM, player), GuildHouseProf, false);
 
-            if (player->GetTeamId() == TEAM_ALLIANCE)
-            {
-                // ALLIANCE players get these options
-                if (!HasCreature(player, 18773))
-                    AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_ENCHANTING, player), GOSSIP_SENDER_MAIN, 18773, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_ENCHANTING, player), GuildHouseProf, false);
-                if (!HasCreature(player, 18774))
-                    AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_JEWELCRAFTING, player), GOSSIP_SENDER_MAIN, 18774, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_JEWELCRAFTING, player), GuildHouseProf, false);
-                if (!HasCreature(player, 30721))
-                    AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_INSCRIPTION, player), GOSSIP_SENDER_MAIN, 30721, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_INSCRIPTION, player), GuildHouseProf, false);
-            }
-            else
-            {
-                // HORDE players get these options
-                if (!HasCreature(player, 18753))
-                    AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_ENCHANTING, player), GOSSIP_SENDER_MAIN, 18753, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_ENCHANTING, player), GuildHouseProf, false);
-                if (!HasCreature(player, 18751))
-                    AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_JEWELCRAFTING, player), GOSSIP_SENDER_MAIN, 18751, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_JEWELCRAFTING, player), GuildHouseProf, false);
-                if (!HasCreature(player, 30722))
-                    AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_INSCRIPTION, player), GOSSIP_SENDER_MAIN, 30722, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_INSCRIPTION, player), GuildHouseProf, false);
-            }
+            // These used to have a trainer per faction; the Dalaran ones serve both
+            if (!HasCreature(player, 28693))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_ENCHANTING, player), GOSSIP_SENDER_MAIN, 28693, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_ENCHANTING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28701))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_JEWELCRAFTING, player), GOSSIP_SENDER_MAIN, 28701, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_JEWELCRAFTING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28702))
+                AddGossipItemFor(player, GOSSIP_ICON_TRAINER, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_INSCRIPTION, player), GOSSIP_SENDER_MAIN, 28702, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_INSCRIPTION, player), GuildHouseProf, false);
 
             AddGossipItemFor(player, GOSSIP_ICON_CHAT, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_GO_BACK, player), GOSSIP_SENDER_MAIN, 9);
             SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
             break;
         case 8: // Secondary Profession Trainers
             ClearGossipMenuFor(player);
-            if (!HasCreature(player, 19184))
-                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_FIRSTAID, player), GOSSIP_SENDER_MAIN, 19184, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_FIRSTAID, player), GuildHouseProf, false);
-            if (!HasCreature(player, 2834))
-                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_FISHING, player), GOSSIP_SENDER_MAIN, 2834, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_FISHING, player), GuildHouseProf, false);
-            if (!HasCreature(player, 19185))
-                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_COOKING, player), GOSSIP_SENDER_MAIN, 19185, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_COOKING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28706))
+                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_FIRSTAID, player), GOSSIP_SENDER_MAIN, 28706, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_FIRSTAID, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28742))
+                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_FISHING, player), GOSSIP_SENDER_MAIN, 28742, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_FISHING, player), GuildHouseProf, false);
+            if (!HasCreature(player, 28705))
+                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_PROF_TRAINER_COOKING, player), GOSSIP_SENDER_MAIN, 28705, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_PROF_COOKING, player), GuildHouseProf, false);
             AddGossipItemFor(player, GOSSIP_ICON_CHAT, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_GO_BACK, player), GOSSIP_SENDER_MAIN, 9);
             SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
             break;
@@ -385,31 +366,28 @@ public:
             cost = GuildHouseTrainer;
             SpawnNPC(action, player);
             break;
-        case 2836:  // Blacksmithing
-        case 8128:  // Mining
-        case 8736:  // Engineering
-        case 18774: // Jewelcrafting (Alliance)
-        case 18751: // Jewelcrafting (Horde)
-        case 18773: // Enchanting (Alliance)
-        case 18753: // Enchanting (Horde)
-        case 30721: // Inscription (Alliance)
-        case 30722: // Inscription (Horde)
-        case 19187: // Leatherworking
-        case 19180: // Skinning
-        case 19052: // Alchemy
-        case 908:   // Herbalism
-        case 2627:  // Tailoring
-        case 19185: // Cooking
-        case 2834:  // Fishing
-        case 19184: // First Aid
+        case 28694:  // Blacksmithing
+        case 28698:  // Mining
+        case 28697:  // Engineering
+        case 28701: // Jewelcrafting
+        case 28693: // Enchanting
+        case 28702: // Inscription
+        case 28700: // Leatherworking
+        case 28696: // Skinning
+        case 28703: // Alchemy
+        case 28704:   // Herbalism
+        case 28699:  // Tailoring
+        case 28705: // Cooking
+        case 28742:  // Fishing
+        case 28706: // First Aid
             cost = GuildHouseProf;
             SpawnNPC(action, player);
             break;
         case 28692: // Trade Supplies
         case 28776: // Tabard Vendor
-        case 19572:  // Food & Drink Vendor
+        case 32631:  // Food & Drink Vendor
         case 29636: // Reagent Vendor
-        case 29493: // Ammo & Repair Vendor
+        case 5134: // Ammo & Repair Vendor
         case 28690: // Stable Master
         case 2622:  // Poisons Vendor
             cost = GuildHouseVendor;

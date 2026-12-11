@@ -1,9 +1,9 @@
-# mod-guildhouse 1.0.5
+# mod-guildhouse 1.0.6
 
 <div align="center">
 
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.5-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.6-green)](https://github.com/EvilTactician/mod-guildhouse)
 
 </div>
 
@@ -28,6 +28,14 @@
   faced the same way and some, like the guild vault, showed their back. A one-off update turns
   existing ones the right way.
 - **The Butler only sells inside the guild house,** where purchases are placed.
+- **Grand Master profession trainers.** The Butler sells the Dalaran trainers, who teach up to
+  Grand Master; the old ones stopped at Expert, Artisan or Master (upstream issue #42). With
+  mod-individual-progression, its `ProfessionTierCap` still limits the ranks they offer.
+- **Food & Drink and Ammo vendors for every level.** The old ones only sold for levels 45-65 and
+  55-80. The Ammo vendor still repairs.
+- **Every NPC in a guild house is friendly to everyone,** instead of showing yellow or being
+  unusable for one faction. Elsewhere in the world they keep their own faction.
+- **A one-off update swaps trainers and vendors already bought** for the new ones, in place.
 - **Turning GM mode off inside the guild house** keeps you in your guild's phase instead of
   dropping you into the normal world phase.
 - **The Seller and Butler models** can be set with `GuildHouseSellerModel` and
