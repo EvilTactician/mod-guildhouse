@@ -160,6 +160,13 @@ public:
             return false;
         }
 
+        // Purchases spawn at the guild house coordinates, so the Butler only sells inside the guild house
+        if (player->GetAreaId() != 876)
+        {
+            ChatHandler(player->GetSession()).SendSysMessage(GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CMD_NEED_IN_GUILDHOUSE, player));
+            return false;
+        }
+
         ClearGossipMenuFor(player);
         if (!HasCreature(player, GetCreatureEntry(2)))
             AddGossipItemFor(player, GOSSIP_ICON_TALK, GetGuildHouseLocaleText(GUILDHOUSE_TEXT_GOSSIP_SPAWN_INNKEEPER, player), GOSSIP_SENDER_MAIN, GetCreatureEntry(2), GetGuildHouseLocaleText(GUILDHOUSE_TEXT_CONFIRM_SPAWN_INNKEEPER, player), GuildHouseInnKeeper, false);
@@ -563,7 +570,7 @@ public:
         GameObject* object = sObjectMgr->IsGameObjectStaticTransport(objectInfo->entry) ? new StaticTransport() : new GameObject();
         ObjectGuid::LowType guidLow = player->GetMap()->GenerateLowGuid<HighGuid::GameObject>();
 
-        if (!object->Create(guidLow, objectInfo->entry, player->GetMap(), GetGuildPhase(player), posX, posY, posZ, ori, G3D::Quat(), 0, GO_STATE_READY))
+        if (!object->Create(guidLow, objectInfo->entry, player->GetMap(), GetGuildPhase(player), posX, posY, posZ, ori, G3D::Quat::fromAxisAngleRotation(G3D::Vector3::unitZ(), ori), 0, GO_STATE_READY))
         {
             delete object;
             return;

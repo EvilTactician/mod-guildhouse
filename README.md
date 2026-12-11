@@ -1,9 +1,9 @@
-# mod-guildhouse 1.0.4
+# mod-guildhouse 1.0.5
 
 <div align="center">
 
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.4-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.5-green)](https://github.com/EvilTactician/mod-guildhouse)
 
 </div>
 
@@ -24,6 +24,10 @@
 - **The Butler bought with the house survives a server restart.** He was saved to the
   database in the buyer's phase instead of the guild's, so after a restart he loaded outside
   the guild house. A one-off update removes Butlers saved that way.
+- **Objects face the way they were placed.** They were saved without a rotation, so they all
+  faced the same way and some, like the guild vault, showed their back. A one-off update turns
+  existing ones the right way.
+- **The Butler only sells inside the guild house,** where purchases are placed.
 - **Turning GM mode off inside the guild house** keeps you in your guild's phase instead of
   dropping you into the normal world phase.
 - **The Seller and Butler models** can be set with `GuildHouseSellerModel` and
