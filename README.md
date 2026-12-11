@@ -1,9 +1,9 @@
-# mod-guildhouse 1.0.0
+# mod-guildhouse 1.0.1
 
 <div align="center">
 
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.0-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.1-green)](https://github.com/EvilTactician/mod-guildhouse)
 
 </div>
 

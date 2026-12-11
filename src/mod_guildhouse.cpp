@@ -772,7 +772,7 @@ class GuildHouseGlobal : public GlobalScript
 public:
     GuildHouseGlobal() : GlobalScript("GuildHouseGlobal") {}
 
-    void OnBeforeWorldObjectSetPhaseMask(WorldObject const* worldObject, uint32 & /*oldPhaseMask*/, uint32 & /*newPhaseMask*/, bool &useCombinedPhases, bool & /*update*/) override
+    void OnBeforeWorldObjectSetPhaseMask(WorldObject const* worldObject, uint32 & /*oldPhaseMask*/, uint32 &newPhaseMask, bool &useCombinedPhases, bool & /*update*/) override
     {
         if (worldObject->GetZoneId() == 876)
             useCombinedPhases = false;
