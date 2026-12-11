@@ -17,8 +17,10 @@
 #include "WorldSession.h"
 #include "DatabaseEnv.h"
 #include "guildhouse.h"
+#include "Trainer.h"
 #include <array>
 #include <unordered_map>
+#include <vector>
 
 namespace
 {
@@ -72,12 +74,93 @@ class GuildData : public DataMap::Base
 public:
     GuildData() {}
     GuildData(uint32 phase, float posX, float posY, float posZ, float ori) : phase(phase), posX(posX), posY(posY), posZ(posZ), ori(ori) {}
-    uint32 phase;
-    float posX;
-    float posY;
-    float posZ;
-    float ori;
+    uint32 phase = 0;
+    float posX = 0.0f;
+    float posY = 0.0f;
+    float posZ = 0.0f;
+    float ori = 0.0f;
 };
+
+// Removes every creature and gameobject spawned in a guild house phase.
+// Spawns are found in the map by their spawn id (their in-world guid is a different number).
+// Spawns on a part of GM Island that isn't loaded are removed from the spawn data and the
+// database directly, so they don't come back when that part loads.
+static void DeleteGuildHouseSpawns(uint32 guildPhase)
+{
+    Map* map = sMapMgr->FindMap(1, 0);
+
+    // Remove creatures from the deleted guild house map
+    if (QueryResult CreatureResult = WorldDatabase.Query("SELECT `guid` FROM `creature` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase))
+    {
+        do
+        {
+            Field* fields = CreatureResult->Fetch();
+            uint32 spawnId = fields[0].Get<uint32>();
+
+            std::vector<Creature*> creatures;
+            if (map)
+            {
+                auto bounds = map->GetCreatureBySpawnIdStore().equal_range(spawnId);
+                for (auto itr = bounds.first; itr != bounds.second; ++itr)
+                    creatures.push_back(itr->second);
+            }
+
+            if (!creatures.empty())
+            {
+                creatures.front()->DeleteFromDB();
+                for (Creature* creature : creatures)
+                {
+                    creature->CombatStop();
+                    creature->AddObjectToRemoveList();
+                }
+            }
+            else
+            {
+                if (map)
+                    map->RemoveCreatureRespawnTime(spawnId);
+                sObjectMgr->DeleteCreatureData(spawnId);
+            }
+        } while (CreatureResult->NextRow());
+    }
+
+    // Remove gameobjects from the deleted guild house map
+    if (QueryResult GameobjResult = WorldDatabase.Query("SELECT `guid` FROM `gameobject` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase))
+    {
+        do
+        {
+            Field* fields = GameobjResult->Fetch();
+            uint32 spawnId = fields[0].Get<uint32>();
+
+            std::vector<GameObject*> gameobjects;
+            if (map)
+            {
+                auto bounds = map->GetGameObjectBySpawnIdStore().equal_range(spawnId);
+                for (auto itr = bounds.first; itr != bounds.second; ++itr)
+                    gameobjects.push_back(itr->second);
+            }
+
+            if (!gameobjects.empty())
+            {
+                for (GameObject* gobject : gameobjects)
+                {
+                    gobject->SetRespawnTime(0);
+                    gobject->Delete();
+                }
+                gameobjects.front()->DeleteFromDB();
+            }
+            else
+            {
+                if (map)
+                    map->RemoveGORespawnTime(spawnId);
+                sObjectMgr->DeleteGOData(spawnId);
+            }
+        } while (GameobjResult->NextRow());
+    }
+
+    // Catch any rows that weren't in the spawn data at all
+    WorldDatabase.Execute("DELETE FROM `creature` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase);
+    WorldDatabase.Execute("DELETE FROM `gameobject` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase);
+}
 
 class GuildHelper : public GuildScript
 {
@@ -110,56 +193,7 @@ public:
 
     bool RemoveGuildHouse(Guild* guild)
     {
-        uint32 guildPhase = GetGuildPhase(guild);
-        QueryResult CreatureResult;
-        QueryResult GameobjResult;
-
-        // Lets find all of the gameobjects to be removed
-        GameobjResult = WorldDatabase.Query("SELECT `guid` FROM `gameobject` WHERE `map`=1 AND `phaseMask`={}", guildPhase);
-        // Lets find all of the creatures to be removed
-        CreatureResult = WorldDatabase.Query("SELECT `guid` FROM `creature` WHERE `map`=1 AND `phaseMask`={}", guildPhase);
-
-        Map* map = sMapMgr->FindMap(1, 0);
-        // Remove creatures from the deleted guild house map
-        if (CreatureResult)
-        {
-            do
-            {
-                Field* fields = CreatureResult->Fetch();
-                uint32 lowguid = fields[0].Get<int32>();
-                if (CreatureData const* cr_data = sObjectMgr->GetCreatureData(lowguid))
-                {
-                    if (Creature* creature = map->GetCreature(ObjectGuid::Create<HighGuid::Unit>(cr_data->id, lowguid)))
-                    {
-                        creature->CombatStop();
-                        creature->DeleteFromDB();
-                        creature->AddObjectToRemoveList();
-                    }
-                }
-            } while (CreatureResult->NextRow());
-        }
-
-        // Remove gameobjects from the deleted guild house map
-        if (GameobjResult)
-        {
-            do
-            {
-                Field *fields = GameobjResult->Fetch();
-                uint32 lowguid = fields[0].Get<int32>();
-                if (GameObjectData const* go_data = sObjectMgr->GetGameObjectData(lowguid))
-                {
-                    if (GameObject* gobject = map->GetGameObject(ObjectGuid::Create<HighGuid::GameObject>(go_data->id, lowguid)))
-                    {
-                        gobject->SetRespawnTime(0);
-                        gobject->Delete();
-                        gobject->DeleteFromDB();
-                        gobject->CleanupsBeforeDelete();
-                        // delete gobject;
-                    }
-                }
-
-            } while (GameobjResult->NextRow());
-        }
+        DeleteGuildHouseSpawns(GetGuildPhase(guild));
 
         // Delete actual guild_house data from characters database
         CharacterDatabase.Query("DELETE FROM `guild_house` WHERE `guild`={}", guild->GetId());
@@ -176,7 +210,14 @@ public:
 
     struct GuildHouseSellerAI : public ScriptedAI
     {
-        GuildHouseSellerAI(Creature* creature) : ScriptedAI(creature) {}
+        GuildHouseSellerAI(Creature* creature) : ScriptedAI(creature)
+        {
+            if (uint32 model = sConfigMgr->GetOption<uint32>("GuildHouseSellerModel", 0))
+            {
+                me->SetDisplayId(model);
+                me->SetNativeDisplayId(model);
+            }
+        }
 
         void UpdateAI(uint32 /*diff*/) override
         {
@@ -319,56 +360,7 @@ public:
 
     bool RemoveGuildHouse(Player* player)
     {
-
-        uint32 guildPhase = GetGuildPhase(player);
-        QueryResult CreatureResult;
-        QueryResult GameobjResult;
-        Map *map = sMapMgr->FindMap(1, 0);
-        // Lets find all of the gameobjects to be removed
-        GameobjResult = WorldDatabase.Query("SELECT `guid` FROM `gameobject` WHERE `map` = 1 AND `phaseMask` = '{}'", guildPhase);
-        // Lets find all of the creatures to be removed
-        CreatureResult = WorldDatabase.Query("SELECT `guid` FROM `creature` WHERE `map` = 1 AND `phaseMask` = '{}'", guildPhase);
-
-        // Remove creatures from the deleted guild house map
-        if (CreatureResult)
-        {
-            do
-            {
-                Field* fields = CreatureResult->Fetch();
-                uint32 lowguid = fields[0].Get<uint32>();
-                if (CreatureData const* cr_data = sObjectMgr->GetCreatureData(lowguid))
-                {
-                    if (Creature* creature = map->GetCreature(ObjectGuid::Create<HighGuid::Unit>(cr_data->id, lowguid)))
-                    {
-                        creature->CombatStop();
-                        creature->DeleteFromDB();
-                        creature->AddObjectToRemoveList();
-                    }
-                }
-            } while (CreatureResult->NextRow());
-        }
-
-        // Remove gameobjects from the deleted guild house map
-        if (GameobjResult)
-        {
-            do
-            {
-                Field* fields = GameobjResult->Fetch();
-                uint32 lowguid = fields[0].Get<uint32>();
-                if (GameObjectData const* go_data = sObjectMgr->GetGameObjectData(lowguid))
-                {
-                    if (GameObject* gobject = map->GetGameObject(ObjectGuid::Create<HighGuid::GameObject>(go_data->id, lowguid)))
-                    {
-                        gobject->SetRespawnTime(0);
-                        gobject->Delete();
-                        gobject->DeleteFromDB();
-                        gobject->CleanupsBeforeDelete();
-                        // delete gobject;
-                    }
-                }
-
-            } while (GameobjResult->NextRow());
-        }
+        DeleteGuildHouseSpawns(GetGuildPhase(player));
 
         // Delete actual guild_house data from characters database
         CharacterDatabase.Query("DELETE FROM `guild_house` WHERE `guild`={}", player->GetGuildId());
@@ -446,7 +438,7 @@ public:
         GameObject* object = sObjectMgr->IsGameObjectStaticTransport(objectInfo->entry) ? new StaticTransport() : new GameObject();
         ObjectGuid::LowType guidLow = player->GetMap()->GenerateLowGuid<HighGuid::GameObject>();
 
-        if (!object->Create(guidLow, objectInfo->entry, map, GetGuildPhase(player), posX, posY, posZ, ori, G3D::Quat(), 0, GO_STATE_READY))
+        if (!object->Create(guidLow, objectInfo->entry, map, GetGuildPhase(player), posX, posY, posZ, ori, G3D::Quat::fromAxisAngleRotation(G3D::Vector3::unitZ(), ori), 0, GO_STATE_READY))
         {
             delete object;
             LOG_INFO("modules", "GUILDHOUSE: Unable to create object!!");
@@ -484,7 +476,7 @@ public:
         Map* map = sMapMgr->FindMap(1, 0);
         Creature *creature = new Creature();
 
-        if (!creature->Create(map->GenerateLowGuid<HighGuid::Unit>(), map, player->GetPhaseMaskForSpawn(), entry, 0, posX, posY, posZ, ori))
+        if (!creature->Create(map->GenerateLowGuid<HighGuid::Unit>(), map, GetGuildPhase(player), entry, 0, posX, posY, posZ, ori))
         {
             delete creature;
             return;
@@ -800,12 +792,137 @@ class GuildHouseGlobal : public GlobalScript
 public:
     GuildHouseGlobal() : GlobalScript("GuildHouseGlobal") {}
 
-    void OnBeforeWorldObjectSetPhaseMask(WorldObject const* worldObject, uint32 & /*oldPhaseMask*/, uint32 & /*newPhaseMask*/, bool &useCombinedPhases, bool & /*update*/) override
+    void OnBeforeWorldObjectSetPhaseMask(WorldObject const* worldObject, uint32 & /*oldPhaseMask*/, uint32 &newPhaseMask, bool &useCombinedPhases, bool & /*update*/) override
     {
         if (worldObject->GetZoneId() == 876)
             useCombinedPhases = false;
         else
             useCombinedPhases = true;
+
+        // Turning GM mode off resets the player to the normal phase. Inside the guild house,
+        // put them back in their guild's phase instead. The zone is looked up from the player's
+        // position, so a player who has just left GM Island is never pulled back into it.
+        if (newPhaseMask != PHASEMASK_NORMAL || worldObject->GetMapId() != 1)
+            return;
+
+        Player* player = const_cast<Player*>(worldObject->ToPlayer());
+        if (!player || !player->GetGuildId() || !player->IsInWorld())
+            return;
+
+        if (player->GetMap()->GetZoneId(PHASEMASK_NORMAL, player->GetPositionX(), player->GetPositionY(), player->GetPositionZ()) != 876)
+            return;
+
+        if (GuildData* guildData = player->CustomData.Get<GuildData>("phase"))
+            if (guildData->phase)
+                newPhaseMask = guildData->phase;
+    }
+};
+
+// NPCs in a guild house are borrowed from all over the world, so many belong to factions players
+// are only neutral with (yellow names) or that one side can't use. Inside a guild house they are
+// friendly to everyone. The Ammo vendor also repairs, as the Butler's menu promises.
+class GuildHouseCreatures : public AllCreatureScript
+{
+public:
+    GuildHouseCreatures() : AllCreatureScript("GuildHouseCreatures") {}
+
+    void OnCreatureAddWorld(Creature* creature) override
+    {
+        if (creature->GetMapId() != 1 || creature->GetPhaseMask() == PHASEMASK_NORMAL || creature->IsPet() || creature->IsSummon())
+            return;
+
+        if (creature->GetMap()->GetZoneId(PHASEMASK_NORMAL, creature->GetPositionX(), creature->GetPositionY(), creature->GetPositionZ()) != 876)
+            return;
+
+        creature->SetFaction(35);
+
+        // NPCs with their own AI (SmartAI, scripts) put their template faction back when they
+        // first update, so set it again once that has happened.
+        creature->m_Events.AddEventAtOffset([creature]() { creature->SetFaction(35); }, Milliseconds(1));
+
+        if (creature->GetEntry() == 5134) // Ammo & Repair vendor
+            creature->SetNpcFlag(UNIT_NPC_FLAG_REPAIR);
+    }
+};
+
+// The guild house's profession trainers are the Dalaran Grand Master trainers, which players
+// normally only reach in Wrath. With mod-individual-progression, profession ranks above the
+// player's stage are unavailable: Master from the TBC stage, Grand Master from Wrath.
+namespace
+{
+    constexpr uint32 PROGRESSION_QUEST_BASE = 66000; // mod-individual-progression: 66000 + stage
+    constexpr uint32 PROGRESSION_STAGE_TBC = 8;
+    constexpr uint32 PROGRESSION_STAGE_WOTLK = 13;
+    constexpr uint32 PROGRESSION_STAGE_LAST = 18;
+
+    constexpr std::array<uint32, 14> GuildHouseProfessionTrainers =
+    {
+        28703, 28694, 28697, 28699, 28700, 28696, 28698, 28704, 28693, 28701, 28702, 28706, 28742, 28705
+    };
+
+    // Trainer id -> creature entry, for the guild house's profession trainers
+    std::unordered_map<uint32, uint32> _guildHouseTrainers;
+
+    void LoadGuildHouseTrainers()
+    {
+        _guildHouseTrainers.clear();
+
+        std::string entries;
+        for (uint32 entry : GuildHouseProfessionTrainers)
+            entries += (entries.empty() ? "" : ",") + std::to_string(entry);
+
+        QueryResult result = WorldDatabase.Query("SELECT `CreatureId`, `TrainerId` FROM `creature_default_trainer` WHERE `CreatureId` IN ({})", entries);
+        if (!result)
+            return;
+
+        do
+        {
+            Field* fields = result->Fetch();
+            _guildHouseTrainers[fields[1].Get<uint32>()] = fields[0].Get<uint32>();
+        } while (result->NextRow());
+    }
+
+    bool HasProgressionStage(Player const* player, uint32 stage)
+    {
+        // Without mod-individual-progression nothing is gated
+        if (!sObjectMgr->GetQuestTemplate(PROGRESSION_QUEST_BASE + stage))
+            return true;
+
+        for (uint32 questId = PROGRESSION_QUEST_BASE + stage; questId <= PROGRESSION_QUEST_BASE + PROGRESSION_STAGE_LAST; ++questId)
+            if (player->GetQuestStatus(questId) == QUEST_STATUS_REWARDED)
+                return true;
+
+        return false;
+    }
+}
+
+class GuildHouseTrainers : public PlayerScript
+{
+public:
+    GuildHouseTrainers() : PlayerScript("GuildHouseTrainers") {}
+
+    void OnPlayerGetTrainerSpellState(Player const* player, uint32 trainerId, uint32 spellId, Trainer::SpellState& state) override
+    {
+        if (state == Trainer::SpellState::Unavailable)
+            return;
+
+        auto itr = _guildHouseTrainers.find(trainerId);
+        if (itr == _guildHouseTrainers.end())
+            return;
+
+        Trainer::Trainer const* trainer = sObjectMgr->GetTrainer(itr->second);
+        Trainer::Spell const* trainerSpell = trainer ? trainer->GetSpell(spellId) : nullptr;
+        if (!trainerSpell)
+            return;
+
+        // A rank is bought with the previous rank as required ability, at skill 275 (Master) or
+        // 350 (Grand Master). Recipes at those skill levels have no required ability.
+        if (!trainerSpell->ReqAbility[0])
+            return;
+
+        if ((trainerSpell->ReqSkillRank == 350 && !HasProgressionStage(player, PROGRESSION_STAGE_WOTLK)) ||
+            (trainerSpell->ReqSkillRank == 275 && !HasProgressionStage(player, PROGRESSION_STAGE_TBC)))
+            state = Trainer::SpellState::Unavailable;
     }
 };
 
@@ -817,6 +934,7 @@ public:
     void OnStartup() override
     {
         LoadGuildHouseLocales();
+        LoadGuildHouseTrainers();
     }
 };
 
@@ -827,5 +945,7 @@ void AddGuildHouseScripts()
     new GuildHousePlayerScript();
     new GuildHouseCommand();
     new GuildHouseGlobal();
+    new GuildHouseCreatures();
+    new GuildHouseTrainers();
     new GuildHouseWorld();
 }
