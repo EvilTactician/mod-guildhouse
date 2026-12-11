@@ -19,6 +19,7 @@
 #include "guildhouse.h"
 #include <array>
 #include <unordered_map>
+#include <vector>
 
 namespace
 {
@@ -80,8 +81,9 @@ public:
 };
 
 // Removes every creature and gameobject spawned in a guild house phase.
-// Spawns on a part of GM Island that isn't loaded (nobody nearby, e.g. when the house is sold
-// from the seller in a city) are removed from the spawn data and the database directly.
+// Spawns are found in the map by their spawn id (their in-world guid is a different number).
+// Spawns on a part of GM Island that isn't loaded are removed from the spawn data and the
+// database directly, so they don't come back when that part loads.
 static void DeleteGuildHouseSpawns(uint32 guildPhase)
 {
     Map* map = sMapMgr->FindMap(1, 0);
@@ -92,21 +94,30 @@ static void DeleteGuildHouseSpawns(uint32 guildPhase)
         do
         {
             Field* fields = CreatureResult->Fetch();
-            uint32 lowguid = fields[0].Get<uint32>();
-            if (CreatureData const* cr_data = sObjectMgr->GetCreatureData(lowguid))
+            uint32 spawnId = fields[0].Get<uint32>();
+
+            std::vector<Creature*> creatures;
+            if (map)
             {
-                Creature* creature = map ? map->GetCreature(ObjectGuid::Create<HighGuid::Unit>(cr_data->id, lowguid)) : nullptr;
-                if (creature)
+                auto bounds = map->GetCreatureBySpawnIdStore().equal_range(spawnId);
+                for (auto itr = bounds.first; itr != bounds.second; ++itr)
+                    creatures.push_back(itr->second);
+            }
+
+            if (!creatures.empty())
+            {
+                creatures.front()->DeleteFromDB();
+                for (Creature* creature : creatures)
                 {
                     creature->CombatStop();
-                    creature->DeleteFromDB();
                     creature->AddObjectToRemoveList();
                 }
-                else
-                {
-                    sObjectMgr->RemoveCreatureFromGrid(lowguid, cr_data);
-                    sObjectMgr->DeleteCreatureData(lowguid);
-                }
+            }
+            else
+            {
+                if (map)
+                    map->RemoveCreatureRespawnTime(spawnId);
+                sObjectMgr->DeleteCreatureData(spawnId);
             }
         } while (CreatureResult->NextRow());
     }
@@ -117,27 +128,35 @@ static void DeleteGuildHouseSpawns(uint32 guildPhase)
         do
         {
             Field* fields = GameobjResult->Fetch();
-            uint32 lowguid = fields[0].Get<uint32>();
-            if (GameObjectData const* go_data = sObjectMgr->GetGameObjectData(lowguid))
+            uint32 spawnId = fields[0].Get<uint32>();
+
+            std::vector<GameObject*> gameobjects;
+            if (map)
             {
-                GameObject* gobject = map ? map->GetGameObject(ObjectGuid::Create<HighGuid::GameObject>(go_data->id, lowguid)) : nullptr;
-                if (gobject)
+                auto bounds = map->GetGameObjectBySpawnIdStore().equal_range(spawnId);
+                for (auto itr = bounds.first; itr != bounds.second; ++itr)
+                    gameobjects.push_back(itr->second);
+            }
+
+            if (!gameobjects.empty())
+            {
+                for (GameObject* gobject : gameobjects)
                 {
                     gobject->SetRespawnTime(0);
                     gobject->Delete();
-                    gobject->DeleteFromDB();
-                    gobject->CleanupsBeforeDelete();
                 }
-                else
-                {
-                    sObjectMgr->RemoveGameobjectFromGrid(lowguid, go_data);
-                    sObjectMgr->DeleteGOData(lowguid);
-                }
+                gameobjects.front()->DeleteFromDB();
+            }
+            else
+            {
+                if (map)
+                    map->RemoveGORespawnTime(spawnId);
+                sObjectMgr->DeleteGOData(spawnId);
             }
         } while (GameobjResult->NextRow());
     }
 
-    // Catch any rows that weren't loaded at all
+    // Catch any rows that weren't in the spawn data at all
     WorldDatabase.Execute("DELETE FROM `creature` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase);
     WorldDatabase.Execute("DELETE FROM `gameobject` WHERE `map` = 1 AND `phaseMask` = {}", guildPhase);
 }
@@ -456,7 +475,7 @@ public:
         Map* map = sMapMgr->FindMap(1, 0);
         Creature *creature = new Creature();
 
-        if (!creature->Create(map->GenerateLowGuid<HighGuid::Unit>(), map, player->GetPhaseMaskForSpawn(), entry, 0, posX, posY, posZ, ori))
+        if (!creature->Create(map->GenerateLowGuid<HighGuid::Unit>(), map, GetGuildPhase(player), entry, 0, posX, posY, posZ, ori))
         {
             delete creature;
             return;

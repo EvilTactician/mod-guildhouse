@@ -1,9 +1,9 @@
-# mod-guildhouse 1.0.1
+# mod-guildhouse 1.0.2
 
 <div align="center">
 
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.1-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.2-green)](https://github.com/EvilTactician/mod-guildhouse)
 
 </div>
 
@@ -20,6 +20,9 @@
   both portals show as before.
 - **Selling the house or disbanding the guild removes every spawn,** even when nobody is on GM
   Island at the time. Before, spawns on an unloaded part of the island stayed in the database.
+- **The Butler bought with the house survives a server restart.** He was saved to the
+  database in the buyer's phase instead of the guild's, so after a restart he loaded outside
+  the guild house. A one-off update removes Butlers saved that way.
 - **Turning GM mode off inside the guild house** keeps you in your guild's phase instead of
   dropping you into the normal world phase.
 - **The Seller and Butler models** can be set with `GuildHouseSellerModel` and
