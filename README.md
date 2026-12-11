@@ -1,9 +1,9 @@
-# mod-guildhouse 1.0.6
+# mod-guildhouse 1.0.7
 
 <div align="center">
 
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.6-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.7-green)](https://github.com/EvilTactician/mod-guildhouse)
 
 </div>
 
@@ -23,10 +23,9 @@
   Island at the time. Before, spawns on an unloaded part of the island stayed in the database.
 - **The Butler bought with the house survives a server restart.** He was saved to the
   database in the buyer's phase instead of the guild's, so after a restart he loaded outside
-  the guild house. A one-off update removes Butlers saved that way.
+  the guild house.
 - **Objects face the way they were placed.** They were saved without a rotation, so they all
-  faced the same way and some, like the guild vault, showed their back. A one-off update turns
-  existing ones the right way.
+  faced the same way and some, like the guild vault, showed their back.
 - **The Butler only sells inside the guild house,** where purchases are placed.
 - **Grand Master profession trainers.** The Butler sells the Dalaran trainers, who teach up to
   Grand Master; the old ones stopped at Expert, Artisan or Master (upstream issue #42). With
@@ -35,13 +34,11 @@
   55-80. The Ammo vendor still repairs.
 - **Every NPC in a guild house is friendly to everyone,** instead of showing yellow or being
   unusable for one faction. Elsewhere in the world they keep their own faction.
-- **A one-off update swaps trainers and vendors already bought** for the new ones, in place.
 - **Turning GM mode off inside the guild house** keeps you in your guild's phase instead of
   dropping you into the normal world phase.
 - **The Seller and Butler models** can be set with `GuildHouseSellerModel` and
   `GuildHouseButlerModel` in the config.
 - **A reworked guild house layout:** new positions for most trainers, vendors and portals.
-  Alliance items use the same spots as their Horde counterparts.
 - **Small fixes:** the faction auctioneer now charges its own price, and purchases check that you
   have enough gold.
 
