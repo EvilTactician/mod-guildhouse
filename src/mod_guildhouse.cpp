@@ -794,7 +794,9 @@ public:
 
     void OnBeforeWorldObjectSetPhaseMask(WorldObject const* worldObject, uint32 & /*oldPhaseMask*/, uint32 &newPhaseMask, bool &useCombinedPhases, bool & /*update*/) override
     {
-        if (worldObject->GetZoneId() == 876)
+        // Inside the guild house only the guild's own phase is seen, except in GM mode, whose
+        // "all phases" mask would otherwise match nothing there
+        if (worldObject->GetZoneId() == 876 && newPhaseMask != PHASEMASK_ANYWHERE)
             useCombinedPhases = false;
         else
             useCombinedPhases = true;
