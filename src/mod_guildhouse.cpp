@@ -822,7 +822,9 @@ public:
 
 // NPCs in a guild house are borrowed from all over the world, so many belong to factions players
 // are only neutral with (yellow names) or that one side can't use. Inside a guild house they are
-// friendly to everyone. The Ammo vendor also repairs, as the Butler's menu promises.
+// friendly to everyone. Auctioneers keep their own faction: it decides which auction house
+// they open (faction 35 would make every one of them the neutral house). The Ammo vendor
+// also repairs, as the Butler's menu promises.
 class GuildHouseCreatures : public AllCreatureScript
 {
 public:
@@ -834,6 +836,9 @@ public:
             return;
 
         if (creature->GetMap()->GetZoneId(PHASEMASK_NORMAL, creature->GetPositionX(), creature->GetPositionY(), creature->GetPositionZ()) != 876)
+            return;
+
+        if (creature->HasNpcFlag(UNIT_NPC_FLAG_AUCTIONEER))
             return;
 
         creature->SetFaction(35);
