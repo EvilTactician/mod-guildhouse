@@ -1,9 +1,9 @@
-# Guild House 1.0.11
+# Guild House 1.0.12
 
 <div align="center">
 
 ![AzerothCore](https://img.shields.io/badge/AzerothCore-WotLK%203.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.11-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.12-green)](https://github.com/EvilTactician/mod-guildhouse)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 </div>
 
@@ -37,6 +37,8 @@
   unusable for one faction. Elsewhere in the world they keep their own faction.
 - **Turning GM mode off inside the guild house** keeps you in your guild's phase instead of
   dropping you into the normal world phase.
+- **The Cooking Trainer stays in the guild house.** She tried to walk her kitchen route in Dalaran
+  and flew off into the sky; now she only walks it in Northrend.
 - **The Seller and Butler models** can be set with `GuildHouseSellerModel` and
   `GuildHouseButlerModel` in the config.
 - **A reworked guild house layout:** new positions for most trainers, vendors and portals.
