@@ -1,9 +1,9 @@
-# Guild House 1.0.15
+# Guild House 1.0.16
 
 <div align="center">
 
 ![AzerothCore](https://img.shields.io/badge/AzerothCore-WotLK%203.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.15-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.16-green)](https://github.com/EvilTactician/mod-guildhouse)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 </div>
 
@@ -94,6 +94,9 @@ a dungeon, raid or battleground. Altbots that are dead, in combat or not in your
 
 Bots normally mount whenever their owner does, wherever they are. Altbots sent to a spot are dismounted and
 don't mount while they're parked there; once they're back in a group, they mount as usual again.
+
+An altbot that turned to somebody, to talk for example, turns back to its spot's facing 10 to 20 seconds later.
+This is only checked while a player is on the island.
 
 The spots are in the world database table `guild_house_altbot_spots`. After changing them, use
 `.reload config` or restart the server.

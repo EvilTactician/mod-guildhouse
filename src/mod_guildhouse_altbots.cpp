@@ -26,9 +26,11 @@
 #include <cctype>
 #include <cmath>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace
@@ -42,6 +44,7 @@ namespace
     constexpr uint32 MOVE_TIMEOUT = 20000;       // ms until a teleport is given up
     constexpr uint32 SETTLE_TIME = 2500;         // ms before Stay is set again and saved
     constexpr uint32 PARTY_SIZE = 5;
+    constexpr uint32 FACING_INTERVAL = 10000;    // ms between the facing checks while a player is on the island
 
     // Kept with the bot's saved positions while its mount strategy is switched off by us
     constexpr char const* NO_MOUNT_MARKER = "no mount";
@@ -91,8 +94,21 @@ namespace
         std::vector<std::string> skipped; // "Name (reason)"
     };
 
+    // A bot at its spot, turned back when something (a chat, an emote, a trade) has turned it
+    struct ParkedBot
+    {
+        Position position;
+        bool turned = false; // faced the wrong way at the last check
+    };
+
     std::map<uint32, Spot> _spots;
     std::unordered_map<ObjectGuid, Run> _runs; // by player
+    std::unordered_map<ObjectGuid, ParkedBot> _parked;
+
+    // Players on the island. Zone changes come from the map threads, the rest runs on the world thread.
+    std::mutex _visitorLock;
+    std::unordered_set<ObjectGuid> _visitors;
+    bool _firstVisitor = false; // somebody arrived while nobody was there
 
     void LoadSpots()
     {
@@ -325,6 +341,7 @@ namespace
 
         job.atArrival = IsSpotTaken(run, job);
         job.target = job.atArrival ? run.house.arrival : job.spot.position;
+        _parked.erase(job.guid);
 
         SetStay(bot, job.target);
         if (!bot->TeleportTo(GUILD_HOUSE_MAP, job.target.GetPositionX(), job.target.GetPositionY(), job.target.GetPositionZ(), job.target.GetOrientation()))
@@ -403,6 +420,7 @@ namespace
                 bot->SetFacingTo(job.target.GetOrientation());
                 if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot))
                     PlayerbotRepository::instance().Save(botAI);
+                _parked[job.guid] = { job.target };
                 job.step = Step::Done;
                 break;
             default:
@@ -500,6 +518,69 @@ namespace
                 continue;
             }
             ++itr;
+        }
+    }
+    void AddVisitor(Player* player)
+    {
+        if (GET_PLAYERBOT_AI(player) && !IsSelfBot(player))
+            return;
+
+        std::lock_guard<std::mutex> guard(_visitorLock);
+        if (_visitors.empty())
+            _firstVisitor = true;
+        _visitors.insert(player->GetGUID());
+    }
+
+    // Drops everyone who has left. A bot logging in isn't known as one yet when its zone is set, so those go too.
+    bool HasVisitors(bool& first)
+    {
+        std::lock_guard<std::mutex> guard(_visitorLock);
+        for (auto itr = _visitors.begin(); itr != _visitors.end();)
+        {
+            Player* player = ObjectAccessor::FindConnectedPlayer(*itr);
+            if (player && player->GetZoneId() == GUILD_HOUSE_ZONE && (!GET_PLAYERBOT_AI(player) || IsSelfBot(player)))
+                ++itr;
+            else
+                itr = _visitors.erase(itr);
+        }
+        first = _firstVisitor;
+        _firstVisitor = false;
+        return !_visitors.empty();
+    }
+
+    // Turns parked bots back to their spot's facing. A bot that has only just turned is left until the next check,
+    // unless the first player has just arrived.
+    void UpdateFacings(bool now)
+    {
+        for (auto itr = _parked.begin(); itr != _parked.end();)
+        {
+            Player* bot = ObjectAccessor::FindConnectedPlayer(itr->first);
+            ParkedBot& parked = itr->second;
+            float const distance = bot ? bot->GetExactDist2d(parked.position.GetPositionX(), parked.position.GetPositionY()) : 0.0f;
+            if (!bot || bot->GetGroup() || bot->GetMapId() != GUILD_HOUSE_MAP || distance > 100.0f)
+            {
+                itr = _parked.erase(itr);
+                continue;
+            }
+            ++itr;
+
+            if (!bot->IsInWorld() || bot->IsBeingTeleported() || !bot->IsAlive() || bot->IsInCombat() || bot->isMoving() ||
+                distance > 5.0f || bot->GetTradeData() || bot->IsNonMeleeSpellCast(false))
+            {
+                parked.turned = false;
+                continue;
+            }
+
+            // The shortest way round, so 6.2 and 0.1 are close together
+            float const difference = std::fabs(std::remainder(bot->GetOrientation() - parked.position.GetOrientation(), 2.0f * float(M_PI)));
+            bool const turned = difference > 0.1f;
+            if (turned && (parked.turned || now))
+            {
+                bot->SetFacingTo(parked.position.GetOrientation());
+                parked.turned = false;
+            }
+            else
+                parked.turned = turned;
         }
     }
 } // namespace
@@ -640,6 +721,24 @@ public:
     }
 };
 
+class GuildHouseAltbotPlayer : public PlayerScript
+{
+public:
+    GuildHouseAltbotPlayer() : PlayerScript("GuildHouseAltbotPlayer", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_UPDATE_ZONE }) {}
+
+    void OnPlayerLogin(Player* player) override
+    {
+        if (player->GetZoneId() == GUILD_HOUSE_ZONE)
+            AddVisitor(player);
+    }
+
+    void OnPlayerUpdateZone(Player* player, uint32 newZone, uint32 /*newArea*/) override
+    {
+        if (newZone == GUILD_HOUSE_ZONE)
+            AddVisitor(player);
+    }
+};
+
 class GuildHouseAltbotWorld : public WorldScript
 {
 public:
@@ -665,17 +764,36 @@ public:
 
         if (!_runs.empty())
             UpdateRuns(_elapsed);
+        if (!_parked.empty())
+            CheckFacings(_elapsed);
         _elapsed = 0;
     }
 
 private:
+    // Only while a player is on the island
+    void CheckFacings(uint32 diff)
+    {
+        _facingTimer += diff;
+        bool first = false;
+        if (!HasVisitors(first))
+            return;
+
+        if (!first && _facingTimer < FACING_INTERVAL)
+            return;
+
+        _facingTimer = 0;
+        UpdateFacings(first);
+    }
+
     uint32 _elapsed = 0;
+    uint32 _facingTimer = 0;
 };
 
 void AddGuildHouseAltbotScripts()
 {
     new GuildHouseAltbotCommand();
     new GuildHouseAltbotGroup();
+    new GuildHouseAltbotPlayer();
     new GuildHouseAltbotWorld();
 }
 
