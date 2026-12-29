@@ -1,9 +1,9 @@
-# Guild House 1.0.12
+# Guild House 1.1.0
 
 <div align="center">
 
 ![AzerothCore](https://img.shields.io/badge/AzerothCore-WotLK%203.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.12-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.1.0-green)](https://github.com/EvilTactician/mod-guildhouse)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 </div>
 
@@ -41,6 +41,9 @@
   and flew off into the sky; now she only walks it in Northrend.
 - **The Seller and Butler models** can be set with `GuildHouseSellerModel` and
   `GuildHouseButlerModel` in the config.
+- **Altbots can be parked in the guild house** at fixed spots, with
+  [mod-playerbots](https://github.com/mod-playerbots/mod-playerbots) installed. See
+  [Parking altbots](#parking-altbots). Without it, the commands aren't there.
 - **A reworked guild house layout:** new positions for most trainers, vendors and portals.
 - **Small fixes:** the faction auctioneer now charges its own price, and purchases check that you
   have enough gold.
@@ -75,6 +78,28 @@ All guilds will get their own phasing system and then the guild master can purch
 3) Each new Guild House starts with a portal to either Orgrimmar or Stormwind, based on Team (ALLIANCE / HORDE), and the Guild House Assistant.
 4) Speak with the Guild House Assistant to begin purchasing additions to your Guild House!
 5) Players in guild with proper rank will be able to spawn the Assistant with chat commands `.guildhouse butler` or `.gh butler`
+
+### Parking altbots
+
+Only with [mod-playerbots](https://github.com/mod-playerbots/mod-playerbots) installed.
+
+- `.gh spots` lists the spots.
+- `.gh park <altbot>=<spot>` sends an altbot to a spot, where it stays until you invite it again.
+  Name as many as you like in one go, with the spot's number or its name without spaces:
+  `.gh park Anna=Forge Bert=WeaponRack Cara=11`
+
+Altbots in your group leave it first. Offline ones are logged in one at a time; Playerbots puts each
+in your group for a moment, so they're skipped while your group is full, you're in combat, or you're in
+a dungeon, raid or battleground. Altbots that are dead, in combat or not in your guild are skipped too.
+
+Bots normally mount whenever their owner does, wherever they are. Altbots sent to a spot are dismounted and
+don't mount while they're parked there; once they're back in a group, they mount as usual again.
+
+An altbot that turned to somebody, to talk for example, turns back to its spot's facing 10 to 20 seconds later.
+This is only checked while a player is on the island.
+
+The spots are in the world database table `guild_house_altbot_spots`. After changing them, use
+`.reload config` or restart the server.
 
 ## Installation
 
