@@ -43,6 +43,9 @@ namespace
     constexpr uint32 SETTLE_TIME = 2500;         // ms before Stay is set again and saved
     constexpr uint32 PARTY_SIZE = 5;
 
+    // Kept with the bot's saved positions while its mount strategy is switched off by us
+    constexpr char const* NO_MOUNT_MARKER = "no mount";
+
     struct Spot
     {
         std::string name;
@@ -201,6 +204,42 @@ namespace
             bot->RemoveFromGroup();
     }
 
+    // Bots mount whenever their owner does, wherever they are. Without its mount strategy a bot doesn't try.
+    void DisableMount(Player* bot, PlayerbotAI* botAI, PositionMap& positions)
+    {
+        if (botAI->HasStrategy("mount", BOT_STATE_NON_COMBAT))
+        {
+            botAI->ChangeStrategy("-mount", BOT_STATE_NON_COMBAT);
+            positions[NO_MOUNT_MARKER].Set(0.0f, 0.0f, 0.0f, GUILD_HOUSE_MAP);
+        }
+
+        if (bot->IsMounted())
+        {
+            bot->Dismount();
+            bot->RemoveAurasByType(SPELL_AURA_MOUNTED);
+        }
+
+        ShapeshiftForm const form = bot->GetShapeshiftForm();
+        if (form == FORM_TRAVEL || form == FORM_FLIGHT || form == FORM_FLIGHT_EPIC)
+            botAI->RemoveShapeshift();
+    }
+
+    // Only if we switched it off
+    void RestoreMount(Player* bot)
+    {
+        PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
+        if (!botAI)
+            return;
+
+        PositionMap& positions = botAI->GetAiObjectContext()->GetValue<PositionMap&>("position")->Get();
+        auto itr = positions.find(NO_MOUNT_MARKER);
+        if (itr == positions.end() || !itr->second.isSet())
+            return;
+
+        positions.erase(itr);
+        botAI->ChangeStrategy("+mount", BOT_STATE_NON_COMBAT);
+    }
+
     void SetStay(Player* bot, Position const& position)
     {
         PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
@@ -212,6 +251,7 @@ namespace
 
         PositionMap& positions = botAI->GetAiObjectContext()->GetValue<PositionMap&>("position")->Get();
         positions["stay"].Set(position.GetPositionX(), position.GetPositionY(), position.GetPositionZ(), GUILD_HOUSE_MAP);
+        DisableMount(bot, botAI, positions);
     }
 
     // The unfinished job of a bot, if any
@@ -289,6 +329,7 @@ namespace
         SetStay(bot, job.target);
         if (!bot->TeleportTo(GUILD_HOUSE_MAP, job.target.GetPositionX(), job.target.GetPositionY(), job.target.GetPositionZ(), job.target.GetOrientation()))
         {
+            RestoreMount(bot);
             Skip(run, job, "couldn't be teleported");
             return;
         }
@@ -343,7 +384,10 @@ namespace
                 if (bot->GetMapId() != GUILD_HOUSE_MAP || bot->GetExactDist2d(job.target.GetPositionX(), job.target.GetPositionY()) > 10.0f)
                 {
                     if (job.timer >= MOVE_TIMEOUT)
+                    {
+                        RestoreMount(bot);
                         Skip(run, job, "couldn't get there");
+                    }
                     break;
                 }
                 if (bot->GetZoneId() == GUILD_HOUSE_ZONE && bot->GetPhaseMask() != run.house.phase)
@@ -583,6 +627,19 @@ private:
     }
 };
 
+class GuildHouseAltbotGroup : public GroupScript
+{
+public:
+    GuildHouseAltbotGroup() : GroupScript("GuildHouseAltbotGroup", { GROUPHOOK_ON_ADD_MEMBER }) {}
+
+    // Playerbots resets a bot that accepts an invite, but not one that is added to the group when it logs in
+    void OnAddMember(Group* /*group*/, ObjectGuid guid) override
+    {
+        if (Player* bot = ObjectAccessor::FindConnectedPlayer(guid))
+            RestoreMount(bot);
+    }
+};
+
 class GuildHouseAltbotWorld : public WorldScript
 {
 public:
@@ -618,6 +675,7 @@ private:
 void AddGuildHouseAltbotScripts()
 {
     new GuildHouseAltbotCommand();
+    new GuildHouseAltbotGroup();
     new GuildHouseAltbotWorld();
 }
 

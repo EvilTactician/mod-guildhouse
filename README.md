@@ -1,9 +1,9 @@
-# Guild House 1.0.14
+# Guild House 1.0.15
 
 <div align="center">
 
 ![AzerothCore](https://img.shields.io/badge/AzerothCore-WotLK%203.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.14-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.0.15-green)](https://github.com/EvilTactician/mod-guildhouse)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 </div>
 
@@ -91,6 +91,9 @@ Only with [mod-playerbots](https://github.com/mod-playerbots/mod-playerbots) ins
 Altbots in your group leave it first. Offline ones are logged in one at a time; Playerbots puts each
 in your group for a moment, so they're skipped while your group is full, you're in combat, or you're in
 a dungeon, raid or battleground. Altbots that are dead, in combat or not in your guild are skipped too.
+
+Bots normally mount whenever their owner does, wherever they are. Altbots sent to a spot are dismounted and
+don't mount while they're parked there; once they're back in a group, they mount as usual again.
 
 The spots are in the world database table `guild_house_altbot_spots`. After changing them, use
 `.reload config` or restart the server.
