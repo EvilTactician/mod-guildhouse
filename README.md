@@ -1,9 +1,9 @@
-# Guild House 1.1.0
+# Guild House 1.1.1
 
 <div align="center">
 
 ![AzerothCore](https://img.shields.io/badge/AzerothCore-WotLK%203.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.1.0-green)](https://github.com/EvilTactician/mod-guildhouse)
+[![Version](https://img.shields.io/badge/Version-1.1.1-green)](https://github.com/EvilTactician/mod-guildhouse)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 </div>
 
